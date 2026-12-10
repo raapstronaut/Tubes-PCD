@@ -1,7 +1,11 @@
 from pathlib import Path
+import sys
 import cv2
 import gradio as gr
 from ultralytics import YOLO
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from src.preprocessing import proses_gambar
 
 # Aplikasi demo deteksi botol plastik — YOLO11n V2
 
@@ -32,20 +36,7 @@ def deteksi_botol(gambar, metode, confidence):
     gambar_bgr = cv2.cvtColor(gambar, cv2.COLOR_RGB2BGR)
 
     if metode == "YOLO + CLAHE + Gaussian":
-        lab = cv2.cvtColor(gambar_bgr, cv2.COLOR_BGR2LAB)
-        l, a, b = cv2.split(lab)
-
-        clahe = cv2.createCLAHE(
-            clipLimit=2.0,
-            tileGridSize=(8, 8)
-        )
-        l = clahe.apply(l)
-
-        gambar_bgr = cv2.cvtColor(
-            cv2.merge((l, a, b)),
-            cv2.COLOR_LAB2BGR
-        )
-        gambar_bgr = cv2.GaussianBlur(gambar_bgr, (3, 3), 0)
+        gambar_bgr = proses_gambar(gambar_bgr)
 
     hasil = model_demo[metode].predict(
         source=gambar_bgr,
