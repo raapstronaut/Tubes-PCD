@@ -1,11 +1,9 @@
 from pathlib import Path
 import sys
-import cv2
 import gradio as gr
-from ultralytics import YOLO
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from src.preprocessing import proses_gambar
+from src.detection import muat_model, prediksi_botol
 
 # Aplikasi demo deteksi botol plastik — YOLO11n V2
 
@@ -20,41 +18,10 @@ if not lokasi_model.is_dir():
         f"Folder model tidak ditemukan: {lokasi_model}"
     )
 
-model_demo = {
-    "YOLO Original": YOLO(
-        str(lokasi_model / "yolo11n_original/weights/best.pt")
-    ),
-    "YOLO + CLAHE + Gaussian": YOLO(
-        str(lokasi_model / "yolo11n_clahe_gaussian/weights/best.pt")
-    )
-}
+model_demo = muat_model(lokasi_model)
 
 def deteksi_botol(gambar, metode, confidence):
-    if gambar is None:
-        return None, "Silakan unggah gambar terlebih dahulu."
-
-    gambar_bgr = cv2.cvtColor(gambar, cv2.COLOR_RGB2BGR)
-
-    if metode == "YOLO + CLAHE + Gaussian":
-        gambar_bgr = proses_gambar(gambar_bgr)
-
-    hasil = model_demo[metode].predict(
-        source=gambar_bgr,
-        imgsz=416,
-        conf=confidence,
-        iou=0.3,
-        device="cpu",
-        verbose=False
-    )[0]
-
-    gambar_hasil = cv2.cvtColor(
-        hasil.plot(), cv2.COLOR_BGR2RGB
-    )
-
-    jumlah = len(hasil.boxes)
-    informasi = f"Jumlah deteksi botol: {jumlah}"
-
-    return gambar_hasil, informasi
+    return prediksi_botol(gambar, metode, confidence, model_demo)
 
 demo = gr.Interface(
     fn=deteksi_botol,
