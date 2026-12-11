@@ -92,13 +92,36 @@ Kedua model memenuhi target mAP@50 minimal 0,75 dan rata-rata IoU minimal 0,70 p
 
 Namun, hasil ini hanya berasal dari lima gambar test sehingga belum dapat digeneralisasikan ke berbagai kondisi lapangan. Data test juga telah digunakan untuk perbandingan eksploratif, sehingga keputusan pemilihan model tidak hanya didasarkan pada hasil tersebut.
 
+
 ## 4. Pengolahan Citra Klasik
 
-Sistem juga mencakup pendekatan pengolahan citra klasik sebagai pembanding terhadap YOLO11n.
+Evaluasi metode klasik dilakukan pada 5 gambar test yang sama
+dengan pengujian YOLO11n.
 
-Metode yang digunakan meliputi segmentasi berbasis thresholding dan operasi morfologi. Pengujian ablasi dilakukan untuk memeriksa pengaruh operasi morfologi terhadap hasil segmentasi.
+Metode yang digunakan adalah Otsu pada grayscale, Otsu pada
+kanal V ruang warna HSV, serta operasi morphological closing
+dengan kernel 3×3, 7×7, dan 15×15.
 
-Evaluasi pendekatan klasik pada dataset 50 gambar masih perlu diselesaikan agar dapat dibandingkan menggunakan data pengujian yang sama.
+| Metode | Rata-rata IoU |
+|---|---:|
+| Otsu | 0,1775 |
+| HSV-V + Otsu | 0,1775 |
+| Morfologi 3×3 | 0,1775 |
+| Morfologi 7×7 | 0,1775 |
+| Morfologi 15×15 | 0,1775 |
+
+Bounding box prediksi diperoleh dari kontur dengan luas terbesar,
+kemudian dibandingkan dengan bounding box ground truth.
+
+Kelima metode menghasilkan rata-rata IoU yang sama setelah
+pembulatan empat desimal. Hasil ini belum membuktikan bahwa
+operasi morfologi tidak memengaruhi mask segmentasi.
+
+Pada dataset test yang digunakan, YOLO11n menghasilkan
+rata-rata IoU lebih tinggi dibandingkan metode klasik.
+
+Bukti evaluasi tersedia pada
+`results/evaluasi/baseline_ablasi.csv`.
 
 
 ## 5. Bukti Hasil Pengujian
@@ -110,6 +133,8 @@ Bukti eksperimen tersedia pada repository:
 - `results/evaluasi/iou_test_original.csv`
 - `results/evaluasi/iou_test_clahe_gaussian.csv`
 - `results/visualisasi/perbandingan_model.png`
+- `results/evaluasi/baseline_ablasi.csv`
+- `results/visualisasi/perbandingan_iou.png`
 
 Bobot model dan dataset disimpan di Google Drive kelompok.
 
