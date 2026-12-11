@@ -1,9 +1,0 @@
-Metode,Gambar,IoU
-YOLO Original,botol-1-_jpg.rf.05c659d783ca48f613405b0c631dae0f.jpg,0.9230999946594238
-YOLO Original,botol-11-_jpg.rf.e3592ead7388653e7f9c749f8d56064d.jpg,0.9395999908447266
-YOLO Original,botol-21-_jpg.rf.280689472fe6145c39072bd08f8e74c5.jpg,0.0
-YOLO Original,botol-5-_jpg.rf.69ab6c13b79ce75952420656ef9a1825.jpg,0.0
-YOLO + CLAHE + Gaussian,botol-1-_jpg.rf.05c659d783ca48f613405b0c631dae0f.jpg,0.9240999817848206
-YOLO + CLAHE + Gaussian,botol-11-_jpg.rf.e3592ead7388653e7f9c749f8d56064d.jpg,0.9460999965667725
-YOLO + CLAHE + Gaussian,botol-21-_jpg.rf.280689472fe6145c39072bd08f8e74c5.jpg,0.0
-YOLO + CLAHE + Gaussian,botol-5-_jpg.rf.69ab6c13b79ce75952420656ef9a1825.jpg,0.0

@@ -1,3 +1,0 @@
-Metode,TP,FP,FN,Precision,Recall,F1-score
-YOLO Original,2,9,2,0.18181818181818182,0.5,0.26666666666666666
-YOLO + CLAHE + Gaussian,2,14,2,0.125,0.5,0.2
