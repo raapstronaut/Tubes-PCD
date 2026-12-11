@@ -29,18 +29,27 @@ Pengujian ini memeriksa perilaku fungsi, bukan akurasi model YOLO11n.
 
 ## 2. Pengujian Aplikasi Gradio
 
-Aplikasi menyediakan fitur unggah gambar, pemilihan model, pengaturan confidence threshold, dan tampilan bounding box hasil deteksi.
+Pengujian fungsional dilakukan menggunakan Google Colab dan aplikasi Gradio dengan dua model YOLO11n yang dilatih pada dataset 50 gambar.
 
-Skenario pengujian yang perlu diverifikasi kembali menggunakan bobot model hasil pelatihan 50 gambar adalah:
-
-| ID | Skenario | Status |
+| ID | Skenario | Hasil |
 |---|---|---|
-| FT-01 | Memuat bobot model dari Google Drive | Belum diuji ulang |
-| FT-02 | Mengunggah dan memproses gambar | Belum diuji ulang |
-| FT-03 | Menjalankan YOLO Original | Belum diuji ulang |
-| FT-04 | Menjalankan YOLO + CLAHE Gaussian | Belum diuji ulang |
-| FT-05 | Mengubah confidence threshold | Belum diuji ulang |
-| FT-06 | Menampilkan bounding box dan jumlah deteksi | Belum diuji ulang |
+| FT-01 | Membuka aplikasi Gradio | PASS |
+| FT-02 | Mengunggah gambar botol plastik | PASS |
+| FT-03 | Menjalankan YOLO Original | PASS |
+| FT-04 | Menjalankan YOLO + CLAHE Gaussian | PASS |
+| FT-05 | Menampilkan bounding box dan jumlah deteksi | PASS |
+| FT-06 | Mengubah confidence threshold | PASS |
+| FT-07 | Menghapus input dan output melalui Clear | PASS |
+
+Pada salah satu foto pengujian dengan satu botol plastik, confidence threshold 0,25 menghasilkan dua prediksi pada YOLO Original dan satu prediksi pada CLAHE + Gaussian.
+
+YOLO Original menampilkan satu bounding box tambahan pada area yang tidak terlihat berisi botol utuh. Sementara itu, CLAHE + Gaussian menghasilkan satu bounding box yang mencakup botol, tetapi lokalisasinya masih cukup lebar.
+
+Saat confidence threshold dinaikkan menjadi 0,75, kedua model menghasilkan nol deteksi. Aplikasi tetap berjalan tanpa error.
+
+Tombol Clear berhasil menghapus gambar masukan, hasil deteksi, dan informasi deteksi.
+
+Seluruh skenario fungsional yang diuji berhasil. Namun, hasil ini tidak berarti seluruh prediksi model sudah akurat.
 
 ## 3. Evaluasi Model YOLO11n
 
