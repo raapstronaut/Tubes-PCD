@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src.detection import muat_model, prediksi_botol
 
 lokasi_model = Path(
-    "/content/drive/MyDrive/Tubes_PCD/Eksperimen_Final/model"
+    "/content/drive/MyDrive/Tubes_PCD/Eksperimen/model"
 )
 
 if not lokasi_model.is_dir():
