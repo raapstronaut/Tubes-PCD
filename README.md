@@ -74,7 +74,7 @@ Hasil ini menunjukkan bahwa variasi ukuran kernel morfologi belum mampu memperba
 
 Perbandingan dengan model YOLO11n perlu mempertimbangkan perbedaan prosedur pemilihan bounding box pada masing-masing evaluasi.
 
-Data lengkap tersedia pada `results/evaluasi/baseline_ablasi_v2.csv`.
+Data lengkap tersedia pada `results/evaluasi/baseline_ablasi.csv`.
 
 ## Menjalankan Proyek
 
@@ -110,7 +110,7 @@ Aplikasi menggunakan confidence threshold awal 0,75. Pengujian dapat dilakukan d
 
 ### Menjalankan Eksperimen
 
-Buka `notebooks/Tubes_PCD_YOLO.ipynb` menggunakan Google Colab untuk mempelajari preprocessing, training, evaluasi, dan visualisasi eksperimen.
+Buka `notebooks/Tubes_PCD.ipynb` menggunakan Google Colab untuk mempelajari preprocessing, training, evaluasi, dan visualisasi eksperimen.
 
 Bobot model V2 yang sudah tersimpan di Google Drive dapat digunakan tanpa melakukan training ulang.
 
@@ -127,7 +127,7 @@ Tubes-PCD/
 │   ├── test_preprocessing.py
 │   └── test_detection.py
 ├── notebooks/
-│   └── Tubes_PCD_YOLO.ipynb
+│   └── Tubes_PCD.ipynb
 ├── results/
 │   ├── evaluasi/
 │   └── visualisasi/
@@ -152,11 +152,7 @@ Pengujian otomatis memeriksa fungsi kode, bukan mengukur akurasi model YOLO.
 
 ## Visualisasi Hasil V2
 
-![Perbandingan Metrik](results/visualisasi/perbandingan_metrik_v2.png)
-
-![Perbandingan IoU](results/visualisasi/perbandingan_iou_v2.png)
-
-![Perbandingan Prediksi](results/visualisasi/prediksi_test_v2.png)
+![Perbandingan Metrik](results/visualisasi/perbandingan_metrik.png)
 
 ## Penyimpanan
 

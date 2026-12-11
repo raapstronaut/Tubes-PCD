@@ -5,7 +5,7 @@
 
 ## 1. Pengujian Otomatis
 
-Pengujian dilakukan menggunakan Python `unittest` melalui Google Colab.
+Pengujian otomatis menggunakan Python `unittest` untuk memeriksa fungsi preprocessing dan deteksi.
 
 **Perintah pengujian:**
 
@@ -13,9 +13,9 @@ Pengujian dilakukan menggunakan Python `unittest` melalui Google Colab.
 python -m unittest discover -s tests -p "test_*.py" -v
 ```
 
-**Hasil:** 7 PASS, 0 FAILED (0,231 detik).
+Pengujian sebelumnya menghasilkan 7 PASS dan 0 FAILED. Pengujian ulang diperlukan setelah integrasi model terbaru.
 
-| ID | Pengujian | Hasil |
+| ID | Pengujian | Hasil Sebelumnya |
 |---|---|---|
 | UT-01 | Ukuran gambar setelah preprocessing | PASS |
 | UT-02 | Tipe data hasil preprocessing | PASS |
@@ -25,61 +25,89 @@ python -m unittest discover -s tests -p "test_*.py" -v
 | UT-06 | Pemanggilan deteksi YOLO Original menggunakan mock | PASS |
 | UT-07 | Pemanggilan preprocessing CLAHE dan deteksi menggunakan mock | PASS |
 
-Pengujian otomatis berfokus pada perilaku fungsi preprocessing dan deteksi, bukan mengukur akurasi model.
+Pengujian ini memeriksa perilaku fungsi, bukan akurasi model YOLO11n.
 
 ## 2. Pengujian Aplikasi Gradio
 
-Pengujian dilakukan menggunakan Google Colab dengan kedua bobot model YOLO11n V2.
+Aplikasi menyediakan fitur unggah gambar, pemilihan model, pengaturan confidence threshold, dan tampilan bounding box hasil deteksi.
 
-| ID | Skenario | Hasil |
+Skenario pengujian yang perlu diverifikasi kembali menggunakan bobot model hasil pelatihan 50 gambar adalah:
+
+| ID | Skenario | Status |
 |---|---|---|
-| FT-01 | Memuat kedua model dari Google Drive | PASS |
-| FT-02 | Mengunggah dan memproses gambar | PASS |
-| FT-03 | Menjalankan YOLO Original | PASS |
-| FT-04 | Menjalankan YOLO + CLAHE Gaussian | PASS |
-| FT-05 | Mengubah confidence threshold | PASS |
-| FT-06 | Menampilkan bounding box dan jumlah deteksi | PASS |
+| FT-01 | Memuat bobot model dari Google Drive | Belum diuji ulang |
+| FT-02 | Mengunggah dan memproses gambar | Belum diuji ulang |
+| FT-03 | Menjalankan YOLO Original | Belum diuji ulang |
+| FT-04 | Menjalankan YOLO + CLAHE Gaussian | Belum diuji ulang |
+| FT-05 | Mengubah confidence threshold | Belum diuji ulang |
+| FT-06 | Menampilkan bounding box dan jumlah deteksi | Belum diuji ulang |
 
-Pada salah satu gambar pengujian, confidence threshold 0,75 menghasilkan nol deteksi pada kedua model. Setelah diturunkan menjadi 0,25, YOLO Original menghasilkan satu prediksi dan YOLO + CLAHE Gaussian menghasilkan tiga prediksi.
+## 3. Evaluasi Model YOLO11n
 
-Hasil tersebut menunjukkan aplikasi dapat menjalankan inferensi dan menampilkan prediksi, tetapi tidak membuktikan bahwa seluruh bounding box sudah akurat.
+### 3.1 Dataset dan Konfigurasi
 
-## 3. Evaluasi Model V2
+Dataset terdiri dari 50 gambar botol plastik dengan pembagian 40 gambar training, 5 validation, dan 5 test.
 
-Dataset terdiri dari 46 gambar, yaitu 38 train, 4 validation, dan 4 test.
+Eksperimen menggunakan dua pendekatan, yaitu YOLO11n Original dan YOLO11n dengan preprocessing CLAHE + Gaussian Blur.
+
+Kedua model menggunakan bobot awal `yolo11n.pt`, ukuran gambar 416, batch size 4, maksimum 30 epoch, patience 10, dan perangkat CPU. Training berhenti pada epoch ke-11 melalui early stopping.
+
+### 3.2 Hasil Validation
 
 | Metrik | YOLO Original | CLAHE + Gaussian |
 |---|---:|---:|
-| Precision | 0,8974 | 0,3861 |
-| Recall | 0,2500 | 0,5000 |
-| F1-score | 0,3911 | 0,4358 |
-| mAP@50 | 0,3295 | 0,3893 |
-| mAP@50:95 | 0,2670 | 0,3477 |
+| Precision | 0,998 | 1,000 |
+| Recall | 0,800 | 0,545 |
+| mAP@50 | 0,967 | 0,755 |
+| mAP@50:95 | 0,601 | 0,548 |
 
-Evaluasi tambahan pada confidence threshold 0,25 dan IoU minimum 0,5 menghasilkan:
+YOLO Original memiliki hasil validation yang lebih tinggi pada recall, mAP@50, dan mAP@50:95.
 
-| Model | TP | FP | FN |
-|---|---:|---:|---:|
-| YOLO Original | 2 | 9 | 2 |
-| CLAHE + Gaussian | 2 | 14 | 2 |
+### 3.3 Hasil Test
 
-Nilai precision dan F1-score pada evaluasi tambahan berbeda dari hasil evaluasi standar Ultralytics karena prosedur dan ambang evaluasinya berbeda.
+| Metrik | YOLO Original | CLAHE + Gaussian |
+|---|---:|---:|
+| Precision | 0,9906 | 0,9623 |
+| Recall | 0,6000 | 0,8000 |
+| mAP@50 | 0,8271 | 0,9120 |
+| mAP@50:95 | 0,5218 | 0,5234 |
+| Rata-rata IoU | 0,7144 | 0,7143 |
 
-## 4. Bukti Hasil
+Rata-rata IoU dihitung berdasarkan kecocokan terbaik setiap bounding box ground truth dengan prediksi menggunakan confidence threshold 0,25. Objek yang tidak terdeteksi memperoleh nilai IoU nol.
 
-Bukti yang tersedia di repository:
+### 3.4 Analisis Hasil
 
-- `results/evaluasi/perbandingan_test_v2.csv`
-- `results/evaluasi/iou_test_v2.csv`
-- `results/evaluasi/tp_fp_fn_v2.csv`
-- `results/visualisasi/perbandingan_metrik_v2.png`
-- `results/visualisasi/perbandingan_iou_v2.png`
-- `results/visualisasi/prediksi_test_v2.png`
+Pada data test, CLAHE + Gaussian menghasilkan recall dan mAP@50 lebih tinggi. Sementara itu, YOLO Original memiliki precision lebih tinggi serta performa validation yang lebih baik.
 
-## 5. Kesimpulan
+Kedua model memenuhi target mAP@50 minimal 0,75 dan rata-rata IoU minimal 0,70 pada data test yang digunakan.
 
-Seluruh tujuh unit test dan skenario fungsional Gradio yang telah dicoba berhasil dijalankan.
+Namun, hasil ini hanya berasal dari lima gambar test sehingga belum dapat digeneralisasikan ke berbagai kondisi lapangan. Data test juga telah digunakan untuk perbandingan eksploratif, sehingga keputusan pemilihan model tidak hanya didasarkan pada hasil tersebut.
 
-Namun, model masih memiliki keterbatasan dalam mendeteksi botol pada kondisi tertentu dan menghasilkan false positive. Hasil evaluasi belum dapat digeneralisasikan karena jumlah data test terbatas.
+## 4. Pengolahan Citra Klasik
 
-Pengujian mandiri oleh anggota kelompok lain masih perlu dilakukan sebagai verifikasi tambahan.
+Sistem juga mencakup pendekatan pengolahan citra klasik sebagai pembanding terhadap YOLO11n.
+
+Metode yang digunakan meliputi segmentasi berbasis thresholding dan operasi morfologi. Pengujian ablasi dilakukan untuk memeriksa pengaruh operasi morfologi terhadap hasil segmentasi.
+
+Evaluasi pendekatan klasik pada dataset 50 gambar masih perlu diselesaikan agar dapat dibandingkan menggunakan data pengujian yang sama.
+
+
+## 5. Bukti Hasil Pengujian
+
+Bukti eksperimen tersedia pada repository:
+
+- `notebooks/Tubes_PCD.ipynb`
+- `results/evaluasi/perbandingan_model.csv`
+- `results/evaluasi/iou_test_original.csv`
+- `results/evaluasi/iou_test_clahe_gaussian.csv`
+- `results/visualisasi/perbandingan_model.png`
+
+Bobot model dan dataset disimpan di Google Drive kelompok.
+
+## 6. Kesimpulan
+
+Pelatihan dan evaluasi kedua pendekatan YOLO11n pada dataset 50 gambar telah selesai.
+
+Kedua model memenuhi target numerik mAP@50 dan rata-rata IoU berdasarkan lima gambar test yang digunakan. Akan tetapi, pengujian pada data lebih banyak masih diperlukan untuk menilai kemampuan generalisasi model.
+
+Pekerjaan berikutnya mencakup evaluasi metode klasik pada dataset yang sama, pengujian ulang aplikasi Gradio, dan verifikasi fungsi sistem.
