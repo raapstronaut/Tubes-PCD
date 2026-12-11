@@ -52,6 +52,30 @@ Evaluasi tambahan menggunakan confidence threshold 0,25 dan ambang IoU 0,5 mengh
 
 Perbedaan nilai precision dan F1-score antara kedua evaluasi disebabkan oleh penggunaan prosedur dan ambang evaluasi yang berbeda. Karena jumlah data test masih terbatas, hasil belum cukup untuk menyimpulkan performa model secara umum.
 
+## Evaluasi Baseline Klasik dan Ablasi
+
+Selain menggunakan YOLO11n, eksperimen juga dilakukan dengan metode pengolahan citra klasik berupa Grayscale + Otsu, HSV-V + Otsu, dan operasi morfologi.
+
+Pengujian dilakukan pada empat gambar test dengan metrik Intersection over Union (IoU).
+
+| Metode | Rata-rata IoU |
+|---|---:|
+| Grayscale + Otsu | 0,1852 |
+| HSV-V + Otsu | 0,1852 |
+| Otsu + Morfologi 3×3 | 0,1852 |
+| Otsu + Morfologi 7×7 | 0,1853 |
+| Otsu + Morfologi 15×15 | 0,1853 |
+
+**Interpretasi:**
+
+Metode pengolahan citra klasik menghasilkan rata-rata IoU yang relatif rendah. Penambahan operasi morfologi dengan kernel 3×3, 7×7, dan 15×15 tidak memberikan peningkatan berarti dibandingkan Otsu tanpa morfologi.
+
+Hasil ini menunjukkan bahwa variasi ukuran kernel morfologi belum mampu memperbaiki lokalisasi objek secara signifikan pada dataset test yang digunakan.
+
+Perbandingan dengan model YOLO11n perlu mempertimbangkan perbedaan prosedur pemilihan bounding box pada masing-masing evaluasi.
+
+Data lengkap tersedia pada `results/evaluasi/baseline_ablasi_v2.csv`.
+
 ## Menjalankan Proyek
 
 Proyek menggunakan Google Colab dan Google Drive. Dataset serta bobot model V2 disimpan di folder `MyDrive/Tubes_PCD`.
