@@ -4,7 +4,11 @@
 
 ## Deskripsi Proyek
 
-Proyek ini bertujuan mendeteksi sampah botol minuman plastik pada citra lingkungan kampus menggunakan model YOLO11n. Eksperimen membandingkan YOLO11n tanpa preprocessing tambahan dengan YOLO11n yang menggunakan CLAHE dan Gaussian Blur.
+Proyek ini bertujuan mendeteksi sampah botol minuman plastik pada citra lingkungan kampus menggunakan YOLO11n. Eksperimen membandingkan YOLO11n Original dengan YOLO11n yang menggunakan preprocessing CLAHE dan Gaussian Blur.
+
+Sebagai pembanding, digunakan pendekatan pengolahan citra klasik berbasis thresholding Otsu, ruang warna HSV, dan operasi morfologi.
+
+Aplikasi demonstrasi dikembangkan menggunakan Gradio dan dijalankan melalui Google Colab.
 
 ## Anggota Kelompok
 
@@ -18,101 +22,167 @@ Proyek ini bertujuan mendeteksi sampah botol minuman plastik pada citra lingkung
 
 ## Dataset
 
-Dataset terdiri dari **46 gambar botol plastik** yang telah dianotasi menggunakan bounding box melalui Roboflow.
+Dataset terdiri dari **50 gambar botol plastik** yang dianotasi menggunakan bounding box melalui Roboflow.
 
 | Pembagian | Jumlah |
 |---|---:|
-| Training | 38 |
-| Validation | 4 |
-| Test | 4 |
-| **Total** | **46** |
+| Training | 40 |
+| Validation | 5 |
+| Test | 5 |
+| **Total** | **50** |
 
 Kelas deteksi: `botol_plastik`.
 
+Dataset anotasi disimpan di Google Drive kelompok, sedangkan notebook eksperimen tersedia dalam repository.
+
 ## Metode
 
-- Baseline pengolahan citra klasik: Grayscale, Otsu Thresholding, HSV-V, dan operasi morfologi.
-- Model pertama: YOLO11n Original.
-- Model kedua: YOLO11n dengan preprocessing CLAHE (clip limit 2,0; tile grid 8×8) dan Gaussian Blur (kernel 3×3).
-- Evaluasi: Precision, Recall, F1-score, mAP@50, mAP@50:95, IoU, TP, FP, dan FN.
+### Pengolahan Citra Klasik
 
-## Hasil Evaluasi Test V2
+Metode pembanding meliputi:
+
+- Grayscale dan Otsu Thresholding.
+- Kanal V pada HSV dan Otsu Thresholding.
+- Morphological closing dengan kernel 3×3, 7×7, dan 15×15.
+
+Bounding box diperoleh dari kontur terbesar pada mask segmentasi dan dibandingkan dengan ground truth menggunakan Intersection over Union (IoU).
+
+### Deteksi YOLO11n
+
+Dua pendekatan yang digunakan:
+
+1. **YOLO11n Original:** Pelatihan menggunakan citra tanpa preprocessing CLAHE dan Gaussian Blur tambahan.
+2. **YOLO11n CLAHE + Gaussian:** Citra diproses menggunakan CLAHE pada kanal L ruang warna LAB (clip limit 2,0; tile grid 8×8), dilanjutkan Gaussian Blur dengan kernel 3×3.
+
+Konfigurasi training kedua model:
+
+| Parameter | Nilai |
+|---|---|
+| Model | YOLO11n |
+| Bobot awal | `yolo11n.pt` |
+| Ukuran input | 416 |
+| Batch size | 4 |
+| Maksimum epoch | 30 |
+| Early stopping patience | 10 |
+| Perangkat | CPU |
+| Epoch yang dijalankan | 11 |
+
+## Hasil Evaluasi
+
+### Validation
 
 | Metrik | YOLO Original | CLAHE + Gaussian |
 |---|---:|---:|
-| Precision | 0,8974 | 0,3861 |
-| Recall | 0,2500 | 0,5000 |
-| F1-score | 0,3911 | 0,4358 |
-| mAP@50 | 0,3295 | 0,3893 |
-| mAP@50:95 | 0,2670 | 0,3477 |
+| Precision | 0,998 | 1,000 |
+| Recall | 0,800 | 0,545 |
+| mAP@50 | 0,967 | 0,755 |
+| mAP@50:95 | 0,601 | 0,548 |
 
-Pengujian dilakukan pada empat gambar test dengan total empat objek botol plastik. Hasil Precision, Recall, F1-score, dan mAP pada tabel diperoleh dari evaluasi Ultralytics YOLO.
+Pada data validation, YOLO Original memperoleh recall, mAP@50, dan mAP@50:95 yang lebih tinggi.
 
-Evaluasi tambahan menggunakan confidence threshold 0,25 dan ambang IoU 0,5 menghasilkan TP=2, FP=9, FN=2 untuk YOLO Original, serta TP=2, FP=14, FN=2 untuk YOLO + CLAHE Gaussian.
+### Test
 
-Perbedaan nilai precision dan F1-score antara kedua evaluasi disebabkan oleh penggunaan prosedur dan ambang evaluasi yang berbeda. Karena jumlah data test masih terbatas, hasil belum cukup untuk menyimpulkan performa model secara umum.
+| Metrik | YOLO Original | CLAHE + Gaussian |
+|---|---:|---:|
+| Precision | 0,9906 | 0,9623 |
+| Recall | 0,6000 | 0,8000 |
+| mAP@50 | 0,8271 | 0,9120 |
+| mAP@50:95 | 0,5218 | 0,5234 |
+| Rata-rata IoU | 0,7144 | 0,7143 |
 
-## Evaluasi Baseline Klasik dan Ablasi
+Rata-rata IoU dihitung berdasarkan prediksi bounding box terbaik untuk setiap ground truth menggunakan confidence threshold 0,25. Objek yang tidak terdeteksi mendapatkan IoU nol.
 
-Selain menggunakan YOLO11n, eksperimen juga dilakukan dengan metode pengolahan citra klasik berupa Grayscale + Otsu, HSV-V + Otsu, dan operasi morfologi.
+Kedua model memenuhi target numerik proposal, yaitu mAP@50 minimal 0,75 dan rata-rata IoU minimal 0,70 pada lima gambar test.
 
-Pengujian dilakukan pada empat gambar test dengan metrik Intersection over Union (IoU).
+Hasil pengujian masih terbatas karena jumlah gambar test sangat kecil. Perbedaan performa antara validation dan test perlu diperhatikan dan tidak dapat digunakan untuk menyimpulkan keunggulan model secara umum.
+
+### Baseline Klasik dan Ablasi Morfologi
+
+Evaluasi dilakukan pada lima gambar test yang sama dengan YOLO11n.
 
 | Metode | Rata-rata IoU |
 |---|---:|
-| Grayscale + Otsu | 0,1852 |
-| HSV-V + Otsu | 0,1852 |
-| Otsu + Morfologi 3×3 | 0,1852 |
-| Otsu + Morfologi 7×7 | 0,1853 |
-| Otsu + Morfologi 15×15 | 0,1853 |
+| Otsu | 0,1775 |
+| HSV-V + Otsu | 0,1775 |
+| Morfologi 3×3 | 0,1775 |
+| Morfologi 7×7 | 0,1775 |
+| Morfologi 15×15 | 0,1775 |
 
-**Interpretasi:**
+Kelima pendekatan menghasilkan rata-rata IoU yang sama setelah pembulatan empat desimal. Perubahan mask segmentasi belum tentu menghasilkan perubahan bounding box kontur terbesar.
 
-Metode pengolahan citra klasik menghasilkan rata-rata IoU yang relatif rendah. Penambahan operasi morfologi dengan kernel 3×3, 7×7, dan 15×15 tidak memberikan peningkatan berarti dibandingkan Otsu tanpa morfologi.
+Pada lima gambar yang diuji, pendekatan YOLO11n memberikan rata-rata IoU lebih tinggi daripada baseline klasik.
 
-Hasil ini menunjukkan bahwa variasi ukuran kernel morfologi belum mampu memperbaiki lokalisasi objek secara signifikan pada dataset test yang digunakan.
+## Visualisasi
 
-Perbandingan dengan model YOLO11n perlu mempertimbangkan perbedaan prosedur pemilihan bounding box pada masing-masing evaluasi.
+**Perbandingan metrik kedua model YOLO11n**
 
-Data lengkap tersedia pada `results/evaluasi/baseline_ablasi.csv`.
+![Perbandingan Metrik](results/visualisasi/perbandingan_model.png)
 
-## Menjalankan Proyek
+**Perbandingan rata-rata IoU metode klasik dan YOLO11n**
 
-Proyek menggunakan Google Colab dan Google Drive. Dataset serta bobot model V2 disimpan di folder `MyDrive/Tubes_PCD`.
+![Perbandingan IoU](results/visualisasi/perbandingan_iou.png)
 
-### Menjalankan Aplikasi Gradio
+Data evaluasi tersedia di folder `results/evaluasi/`.
 
-1. Buka Google Colab dan buat notebook baru.
-2. Jalankan cell instalasi:
+## Menjalankan Aplikasi Gradio
+
+Aplikasi dijalankan melalui Google Colab dan memerlukan akses ke folder Google Drive kelompok yang berisi bobot model.
+
+### 1. Hubungkan Google Drive
+
+Jalankan di cell Google Colab:
 
 ```python
-%pip install -q -r https://raw.githubusercontent.com/raapstronaut/Tubes-PCD/main/requirements.txt
+from google.colab import drive
+drive.mount("/content/drive")
 ```
 
-3. Pada cell berikutnya, ambil repository GitHub:
+Pastikan folder proyek tersedia pada:
+
+`/content/drive/MyDrive/Tubes_PCD/`
+
+Jika folder dibagikan dari akun lain, tambahkan pintasan ke My Drive dengan nama `Tubes_PCD`.
+
+### 2. Ambil repository
 
 ```python
 !git clone https://github.com/raapstronaut/Tubes-PCD.git
 ```
 
-4. Jalankan aplikasi:
+Perintah clone digunakan pada runtime baru ketika folder repository belum tersedia.
+
+### 3. Instal dependensi
+
+```python
+%pip install -q -r /content/Tubes-PCD/requirements.txt
+```
+
+### 4. Jalankan aplikasi
 
 ```python
 %run /content/Tubes-PCD/app/main.py
 ```
 
-5. Izinkan akses Google Drive jika diminta.
-6. Unggah foto, pilih model, atur confidence threshold, lalu jalankan deteksi.
+Aplikasi menggunakan bobot berikut:
 
-Pastikan folder `Tubes_PCD` tersedia di **My Drive** akun yang digunakan. Jika menggunakan folder yang dibagikan, tambahkan pintasan ke My Drive dengan nama `Tubes_PCD`.
+- `Tubes_PCD/Eksperimen/model/yolo11n_original/weights/best.pt`
+- `Tubes_PCD/Eksperimen/model/yolo11n_clahe_gaussian/weights/best.pt`
 
-Aplikasi menggunakan confidence threshold awal 0,75. Pengujian dapat dilakukan dengan threshold 0,25 untuk melihat prediksi yang memiliki confidence lebih rendah.
+Setelah aplikasi berjalan, buka tautan Gradio yang ditampilkan.
 
-### Menjalankan Eksperimen
+Unggah foto botol plastik, pilih model, atur confidence threshold, lalu klik **Submit**.
 
-Buka `notebooks/Tubes_PCD.ipynb` menggunakan Google Colab untuk mempelajari preprocessing, training, evaluasi, dan visualisasi eksperimen.
+Model default adalah **YOLO Original**, dengan confidence threshold awal **0,25**.
 
-Bobot model V2 yang sudah tersimpan di Google Drive dapat digunakan tanpa melakukan training ulang.
+## Menjalankan Eksperimen
+
+Notebook eksperimen tersedia di:
+
+`notebooks/Tubes_PCD.ipynb`
+
+Notebook memuat ekstraksi dataset, preprocessing, training YOLO11n, evaluasi model, perhitungan IoU, baseline klasik, dan pengujian aplikasi.
+
+**Catatan:** Jangan menjalankan seluruh cell training jika hanya ingin menggunakan model yang sudah tersedia. Bobot hasil pelatihan tersimpan di Google Drive dan dapat langsung dipakai untuk inferensi.
 
 ## Struktur Repository
 
@@ -121,24 +191,34 @@ Tubes-PCD/
 ├── app/
 │   └── main.py
 ├── src/
+│   ├── detection.py
 │   ├── preprocessing.py
-│   └── detection.py
+│   └── plot_results.py
 ├── tests/
-│   ├── test_preprocessing.py
-│   └── test_detection.py
+│   ├── test_detection.py
+│   └── test_preprocessing.py
 ├── notebooks/
 │   └── Tubes_PCD.ipynb
 ├── results/
 │   ├── evaluasi/
+│   │   ├── baseline_ablasi.csv
+│   │   ├── iou_test_original.csv
+│   │   ├── iou_test_clahe_gaussian.csv
+│   │   └── perbandingan_model.csv
 │   └── visualisasi/
+│       ├── perbandingan_model.png
+│       └── perbandingan_iou.png
+├── docs/
+│   └── pengujian/
+│       └── hasil-pengujian.md
 ├── README.md
 ├── requirements.txt
 └── .gitignore
 ```
 
-## Pengujian Otomatis
+## Pengujian Sistem
 
-Proyek menggunakan Python `unittest` dengan tujuh pengujian otomatis, terdiri dari empat pengujian preprocessing dan tiga pengujian deteksi menggunakan mock model.
+Pengujian otomatis menggunakan Python `unittest` dengan tujuh skenario yang mencakup fungsi preprocessing dan deteksi.
 
 Jalankan dari direktori utama repository:
 
@@ -146,14 +226,29 @@ Jalankan dari direktori utama repository:
 python -m unittest discover -s tests -p "test_*.py" -v
 ```
 
-Hasil pengujian di Google Colab: **7 PASS, 0 gagal**.
+**Hasil pengujian:** 7 PASS, 0 FAILED.
 
-Pengujian otomatis memeriksa fungsi kode, bukan mengukur akurasi model YOLO.
+Pengujian fungsional Gradio juga telah mencakup tujuh skenario, yaitu membuka aplikasi, mengunggah gambar, menjalankan kedua model, menampilkan bounding box dan jumlah deteksi, mengubah confidence threshold, serta menggunakan tombol Clear.
 
-## Visualisasi Hasil V2
+Seluruh skenario fungsional yang diuji berhasil dijalankan. Namun, keberhasilan fungsi aplikasi tidak menjamin seluruh prediksi model akurat.
 
-![Perbandingan Metrik](results/visualisasi/perbandingan_metrik.png)
+Dokumentasi terperinci terdapat pada:
 
-## Penyimpanan
+`docs/pengujian/hasil-pengujian.md`
 
-Kode dan tabel evaluasi disimpan pada GitHub. Dataset serta bobot model disimpan secara terpisah pada Google Drive proyek.
+## Penyimpanan Proyek
+
+Kode sumber, notebook, hasil evaluasi, dan visualisasi tersedia di GitHub.
+
+Dataset, bobot model, dan dokumen kelompok disimpan pada Google Drive dengan struktur utama:
+
+```text
+Tubes_PCD/
+├── Dataset_PCD/
+├── Eksperimen/
+│   ├── dataset/
+│   └── model/
+└── Dokumentasi/
+```
+
+Riwayat pengembangan proyek tersedia melalui riwayat commit GitHub.
