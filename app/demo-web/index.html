@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deteksi Sampah Botol Plastik Kampus ITERA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web/dist/ort.min.js"></script>
+  <link rel="stylesheet" href="css/modern.css" />
+</head>
+
+<body>
+
+  <!-- TOP STICKY STUDIO HEADER -->
+  <header class="app-header">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+
+      <!-- Brand -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="brand-mark w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-white">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 3h6" />
+            <path
+              d="M10 3v3l-2.5 3.5a3 3 0 0 0-.5 1.65V19a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-7.85a3 3 0 0 0-.5-1.65L14 6V3" />
+            <path d="M7 13h10" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-[15px] font-bold tracking-tight truncate">Deteksi Botol Plastik</h1>
+            <span class="pill-badge pill-emerald hidden sm:inline-flex">Ipan Ganteng</span>
+          </div>
+          <p class="text-[11.5px] text-[var(--text-muted)] truncate">Pengolahan Citra Digital · 100% Client-Side</p>
+        </div>
+      </div>
+
+      <!-- Segmented Tabs -->
+      <nav
+        class="nav-tabs order-3 xl:order-2 w-full xl:w-auto justify-between xl:justify-center overflow-x-auto custom-scroll">
+        <button type="button" id="tabBtn-detector" class="nav-tab active" onclick="switchTab('detector')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+            <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+            <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+            <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+            <rect x="7" y="7" width="10" height="10" rx="1" />
+          </svg>
+          <span>Detektor</span>
+        </button>
+        <button type="button" id="tabBtn-mask" class="nav-tab" onclick="switchTab('mask')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="12 2 2 7 12 12 22 7 12 2" />
+            <polyline points="2 17 12 22 22 17" />
+            <polyline points="2 12 12 17 22 12" />
+          </svg>
+          <span>Layer Mask</span>
+        </button>
+        <button type="button" id="tabBtn-stats" class="nav-tab" onclick="switchTab('stats')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="20" x2="18" y2="10" />
+            <line x1="12" y1="20" x2="12" y2="4" />
+            <line x1="6" y1="20" x2="6" y2="14" />
+          </svg>
+          <span>Statistik</span>
+        </button>
+        <button type="button" id="tabBtn-compare" class="nav-tab" onclick="switchTab('compare')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7" rx="1" />
+            <rect x="14" y="3" width="7" height="7" rx="1" />
+            <rect x="14" y="14" width="7" height="7" rx="1" />
+            <rect x="3" y="14" width="7" height="7" rx="1" />
+          </svg>
+          <span>Ablasi</span>
+        </button>
+      </nav>
+
+      <!-- Right Actions -->
+      <div class="flex items-center gap-2 order-2 xl:order-3">
+        <span id="toolbarEngineBadge" class="pill-badge pill-emerald hidden md:inline-flex font-mono-num">
+          <span class="pulse-dot"></span><span>PCD Klasik</span>
+        </span>
+        <button type="button" class="btn btn-sm" onclick="document.getElementById('onnxFileInput').click()">
+          <span class="hidden sm:inline">Model .onnx</span><span class="sm:hidden">.onnx</span>
+        </button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="downloadSnapshotPNG()">Snapshot</button>
+        <button type="button" class="btn btn-icon btn-ghost" onclick="resetDefaults()"
+          title="Reset Parameter">↺</button>
+        <button type="button" id="themeToggleBtn" class="btn btn-icon" onclick="toggleTheme()"
+          title="Ganti Light / Dark Mode">
+          <svg id="iconSun" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2">
+            <circle cx="12" cy="12" r="4" />
+            <path
+              d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          <svg id="iconMoon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+        </button>
+        <button type="button" class="btn btn-icon btn-ghost"
+          onclick="showSystemMessage('Tentang RAMM.py WasteDet Studio', 'Tugas Besar Pengolahan Citra Digital — ITERA\nDeteksi Sampah Botol Plastik 100% lokal di browser.\n\n1. Pra-proses: CLAHE 8×8 + Gaussian Blur\n2. Segmentasi HSV dengan Supresi Rumput & Paving\n3. Morfologi: Opening & Closing\n4. Kontur: 8-Connected BFS + Filter Geometri\n5. Opsional: Inferensi Lokal YOLOv11n (.onnx)')"
+          title="Info">i</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main id="mainAppWindow"
+    class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 flex flex-col lg:flex-row gap-5 min-h-0">
+
+    <!-- LEFT SIDEBAR -->
+    <aside
+      class="w-full lg:w-[340px] shrink-0 flex flex-col gap-4 lg:max-h-[calc(100vh-128px)] lg:overflow-y-auto custom-scroll pr-0.5">
+
+      <!-- Sumber Media -->
+      <section class="card p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Sumber Media</h2>
+          <span class="text-[11px] font-medium text-[var(--accent)]">4 Input</span>
+        </div>
+        <div class="seg-radio-grid mb-3.5">
+          <label class="seg-radio-label"><input type="radio" name="mediaMode" value="sample" checked
+              onchange="handleMediaModeChange(this.value)" /><span class="seg-radio-pill">Sampel</span></label>
+          <label class="seg-radio-label"><input type="radio" name="mediaMode" value="photo"
+              onchange="handleMediaModeChange(this.value)" /><span class="seg-radio-pill">Foto</span></label>
+          <label class="seg-radio-label"><input type="radio" name="mediaMode" value="video"
+              onchange="handleMediaModeChange(this.value)" /><span class="seg-radio-pill">Video</span></label>
+          <label class="seg-radio-label"><input type="radio" name="mediaMode" value="webcam"
+              onchange="handleMediaModeChange(this.value)" /><span class="seg-radio-pill">Kamera</span></label>
+        </div>
+
+        <div id="mediaPanel-sample" class="space-y-2.5">
+          <div>
+            <label for="sampleSelect" class="block text-xs font-medium text-[var(--text-secondary)] mb-1">Citra Uji
+              Kampus</label>
+            <select id="sampleSelect" class="modern-select" onchange="loadSelectedSample()">
+              <option value="grass">01_Botol_Rumput_ITERA</option>
+              <option value="paving">02_Botol_Paving_Koridor</option>
+              <option value="lowlight">03_Botol_LowLight_Sore</option>
+            </select>
+          </div>
+          <input type="file" id="datasetBulkInput" multiple accept="image/*" class="hidden"
+            onchange="handleBulkDatasetUpload(event)" />
+          <button type="button" class="btn btn-soft btn-sm w-full"
+            onclick="document.getElementById('datasetBulkInput').click()">+ Muat Banyak Foto Dataset</button>
+        </div>
+
+        <div id="mediaPanel-photo" class="hidden space-y-1.5">
+          <label for="photoInput" class="block text-xs font-medium text-[var(--text-secondary)]">Pilih Foto (JPG / PNG /
+            WebP)</label>
+          <input type="file" id="photoInput" accept="image/jpeg,image/png,image/webp" class="modern-file"
+            onchange="handleSinglePhotoUpload(event)" />
+        </div>
+
+        <div id="mediaPanel-video" class="hidden space-y-2.5">
+          <input type="file" id="videoInput" accept="video/mp4,video/webm,video/ogg" class="modern-file"
+            onchange="handleVideoUpload(event)" />
+          <video id="hiddenVideo" class="hidden" playsinline muted></video>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btnVidPlay" class="btn btn-primary btn-sm flex-1" onclick="toggleVideoPlay()"
+              disabled>▶ Play</button>
+            <button type="button" id="btnVidStep" class="btn btn-sm" onclick="stepVideoFrame()" disabled>⏭ Step</button>
+            <label class="inline-flex items-center gap-1.5 text-xs"><input type="checkbox" id="chkVidLoop"
+                class="toggle-switch" checked onchange="updateVideoLoop()" /><span>Loop</span></label>
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px] font-mono-num text-[var(--text-muted)]"><span
+                id="vidTimeCur">00:00</span><span id="vidTimeDur">00:00</span></div>
+            <input type="range" id="rngVidSeek" class="modern-slider" min="0" max="100" step="0.5" value="0"
+              oninput="seekVideo(this.value)" disabled />
+          </div>
+        </div>
+
+        <div id="mediaPanel-webcam" class="hidden space-y-2.5">
+          <video id="webcamVideo" class="hidden" autoplay playsinline muted></video>
+          <div class="flex gap-2">
+            <button type="button" id="btnCamStart" class="btn btn-primary btn-sm flex-1" onclick="startWebcam()">▶ Mulai
+              Kamera</button>
+            <button type="button" id="btnCamStop" class="btn btn-sm flex-1" onclick="stopWebcam()" disabled>■
+              Hentikan</button>
+          </div>
+          <p id="camStatusText" class="text-[11.5px] text-[var(--text-muted)] font-mono-num">Kamera nonaktif.</p>
+        </div>
+      </section>
+
+      <!-- Engine Deteksi -->
+      <section class="card p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Engine Deteksi</h2>
+          <span id="onnxStatusBadge" class="pill-badge font-mono-num">OFFLINE</span>
+        </div>
+        <div class="space-y-2 mb-3.5">
+          <label class="engine-option">
+            <input type="radio" name="engineMode" value="pcd" checked onchange="handleEngineModeChange(this.value)" />
+            <div class="engine-card"><span class="engine-dot"></span>
+              <div>
+                <div class="text-xs font-bold">PCD Klasik</div>
+                <div class="text-[11px] text-[var(--text-muted)]">CLAHE · HSV · Morfologi · Kontur</div>
+              </div>
+            </div>
+          </label>
+          <label class="engine-option">
+            <input type="radio" name="engineMode" value="hybrid" onchange="handleEngineModeChange(this.value)" />
+            <div class="engine-card"><span class="engine-dot"></span>
+              <div>
+                <div class="text-xs font-bold">Hybrid YOLOv11n + PCD</div>
+                <div class="text-[11px] text-[var(--text-muted)]">Inferensi lokal ONNX + kontur RoI</div>
+              </div>
+            </div>
+          </label>
+        </div>
+        <div class="space-y-3 pt-2.5 border-t border-[var(--border-subtle)]">
+          <div>
+            <div class="flex justify-between text-xs mb-1"><span class="font-medium text-[var(--text-secondary)]">Model
+                (.onnx)</span><span id="onnxFileName"
+                class="text-[11px] font-mono-num text-[var(--text-muted)] truncate max-w-[140px]">Belum ada model</span>
+            </div>
+            <input type="file" id="onnxFileInput" accept=".onnx" class="modern-file"
+              onchange="handleOnnxFileUpload(event)" />
+          </div>
+          <select id="modelVariantSelect" class="modern-select" onchange="handleModelVariantChange(this.value)">
+            <option value="clahe">yolo11n_clahe_gaussian (Pra-proses Aktif)</option>
+            <option value="original">yolo11n_original (Tanpa Pra-proses)</option>
+          </select>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <div class="flex justify-between text-[11.5px]"><span>Conf</span><span id="valYoloConf"
+                  class="font-mono-num font-semibold">0.35</span></div><input type="range" id="rngYoloConf"
+                class="modern-slider" min="0.10" max="0.90" step="0.05" value="0.35" oninput="schedulePipeline()" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[11.5px]"><span>NMS IoU</span><span id="valYoloIou"
+                  class="font-mono-num font-semibold">0.45</span></div><input type="range" id="rngYoloIou"
+                class="modern-slider" min="0.20" max="0.80" step="0.05" value="0.45" oninput="schedulePipeline()" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Parameter Pipeline PCD (Accordions) -->
+      <section class="card p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Parameter Pipeline PCD</h2>
+          <button type="button" class="text-[11.5px] font-semibold text-[var(--accent)] hover:underline"
+            onclick="resetDefaults()">Reset</button>
+        </div>
+        <div class="space-y-2.5">
+
+          <details class="stage-accordion" open>
+            <summary>
+              <div class="flex items-center gap-2"><span class="stage-num">1</span><span>Pra-pemrosesan</span></div>
+              <div class="flex items-center gap-2">
+                <input type="checkbox" id="chkPreproc" class="toggle-switch" checked onclick="event.stopPropagation()"
+                  onchange="schedulePipeline()" />
+                <span class="accordion-chevron">▾</span>
+              </div>
+            </summary>
+            <div class="stage-body">
+              <div>
+                <div class="flex justify-between text-xs"><span>CLAHE Clip Limit (8×8)</span><span id="valClahe"
+                    class="font-mono-num font-semibold text-[var(--accent)]">2.0</span></div><input type="range"
+                  id="rngClahe" class="modern-slider" min="1.0" max="4.0" step="0.1" value="2.0"
+                  oninput="schedulePipeline()" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs"><span>Gaussian Blur Radius</span><span id="valGauss"
+                    class="font-mono-num font-semibold text-[var(--accent)]">1 px</span></div><input type="range"
+                  id="rngGauss" class="modern-slider" min="0" max="3" step="1" value="1" oninput="schedulePipeline()" />
+              </div>
+            </div>
+          </details>
+
+          <details class="stage-accordion">
+            <summary>
+              <div class="flex items-center gap-2"><span class="stage-num">2</span><span>Segmentasi Warna (HSV)</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <input type="checkbox" id="chkColorSeg" class="toggle-switch" checked onclick="event.stopPropagation()"
+                  onchange="schedulePipeline()" />
+                <span class="accordion-chevron">▾</span>
+              </div>
+            </summary>
+            <div class="stage-body">
+              <select id="hsvPresetSelect" class="modern-select" onchange="applyHsvPreset(this.value)">
+                <option value="campus">Supresi Latar Kampus (Rumput &amp; Paving)</option>
+                <option value="clearlabel">Botol Bening &amp; Label Biru/Merah</option>
+                <option value="custom">Kustom HSV</option>
+              </select>
+              <div>
+                <div class="flex justify-between text-xs"><span>Supresi Rumput (Hijau)</span><span id="valGrassSup"
+                    class="font-mono-num font-semibold text-[var(--accent)]">75%</span></div><input type="range"
+                  id="rngGrassSup" class="modern-slider" min="0" max="100" step="5" value="75"
+                  oninput="setHsvCustomAndRun()" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs"><span>Ambang Refleksi (V)</span><span id="valVThresh"
+                    class="font-mono-num font-semibold text-[var(--accent)]">165</span></div><input type="range"
+                  id="rngVThresh" class="modern-slider" min="80" max="240" step="5" value="165"
+                  oninput="setHsvCustomAndRun()" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs"><span>Ambang Warna Label (S)</span><span id="valSThresh"
+                    class="font-mono-num font-semibold text-[var(--accent)]">70</span></div><input type="range"
+                  id="rngSThresh" class="modern-slider" min="20" max="180" step="5" value="70"
+                  oninput="setHsvCustomAndRun()" />
+              </div>
+            </div>
+          </details>
+
+          <details class="stage-accordion">
+            <summary>
+              <div class="flex items-center gap-2"><span class="stage-num">3</span><span>Operasi Morfologi</span></div>
+              <div class="flex items-center gap-2">
+                <input type="checkbox" id="chkMorph" class="toggle-switch" checked onclick="event.stopPropagation()"
+                  onchange="schedulePipeline()" />
+                <span class="accordion-chevron">▾</span>
+              </div>
+            </summary>
+            <div class="stage-body">
+              <div class="flex items-center justify-between text-xs"><span>Ukuran Kernel</span><select
+                  id="morphKernelSelect" class="modern-select !w-24 !py-1" onchange="schedulePipeline()">
+                  <option value="3" selected>3 × 3</option>
+                  <option value="5">5 × 5</option>
+                  <option value="7">7 × 7</option>
+                </select></div>
+              <div>
+                <div class="flex justify-between text-xs"><span>Opening (Hapus Noise)</span><span id="valOpenIter"
+                    class="font-mono-num font-semibold text-[var(--accent)]">1</span></div><input type="range"
+                  id="rngOpenIter" class="modern-slider" min="0" max="4" step="1" value="1"
+                  oninput="schedulePipeline()" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs"><span>Closing (Sambung)</span><span id="valCloseIter"
+                    class="font-mono-num font-semibold text-[var(--accent)]">2</span></div><input type="range"
+                  id="rngCloseIter" class="modern-slider" min="0" max="4" step="1" value="2"
+                  oninput="schedulePipeline()" />
+              </div>
+            </div>
+          </details>
+
+          <details class="stage-accordion">
+            <summary>
+              <div class="flex items-center gap-2"><span class="stage-num">4</span><span>Kontur &amp; Filter
+                  Geometri</span></div>
+              <div class="flex items-center gap-2">
+                <input type="checkbox" id="chkContourFilter" class="toggle-switch" checked
+                  onclick="event.stopPropagation()" onchange="schedulePipeline()" />
+                <span class="accordion-chevron">▾</span>
+              </div>
+            </summary>
+            <div class="stage-body">
+              <div>
+                <div class="flex justify-between text-xs"><span>Luas Minimum</span><span id="valMinArea"
+                    class="font-mono-num font-semibold text-[var(--accent)]">350 px²</span></div><input type="range"
+                  id="rngMinArea" class="modern-slider" min="100" max="4000" step="50" value="350"
+                  oninput="schedulePipeline()" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs"><span>Luas Maksimum (% Frame)</span><span id="valMaxAreaPct"
+                    class="font-mono-num font-semibold text-[var(--accent)]">35%</span></div><input type="range"
+                  id="rngMaxAreaPct" class="modern-slider" min="5" max="60" step="5" value="35"
+                  oninput="schedulePipeline()" />
+              </div>
+            </div>
+          </details>
+        </div>
+      </section>
+    </aside>
+
+    <!-- RIGHT WORKSPACE -->
+    <section class="flex-1 min-w-0 flex flex-col">
+
+      <!-- TAB 1: DETEKTOR -->
+      <div id="tab-detector" class="card p-4 sm:p-5 flex-1 flex flex-col gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-[var(--border-subtle)]">
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="view-seg">
+              <label><input type="radio" name="viewMode" value="overlay" checked
+                  onchange="setDetectorViewMode(this.value)" /><span>Overlay</span></label>
+              <label><input type="radio" name="viewMode" value="side"
+                  onchange="setDetectorViewMode(this.value)" /><span>Berdampingan</span></label>
+              <label><input type="radio" name="viewMode" value="split"
+                  onchange="setDetectorViewMode(this.value)" /><span>Split Slider</span></label>
+            </div>
+            <label
+              class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[var(--amber-bg)] border border-[var(--amber-border)] text-xs font-semibold text-[var(--amber-text)] cursor-pointer select-none">
+              <input type="checkbox" id="chkShowGt" class="toggle-switch" checked
+                onchange="schedulePipeline()" /><span>Ground Truth</span>
+            </label>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" class="btn btn-sm" onclick="exportDetectionsCSV()">Ekspor CSV</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="downloadSnapshotPNG()">Simpan PNG</button>
+          </div>
+        </div>
+
+        <div id="hybridNoticeBanner"
+          class="hidden notice-amber px-4 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
+          <span><strong>Mode Hybrid Aktif:</strong> Model <code>.onnx</code> belum dimuat. Sistem sementara menjalankan
+            fallback <strong>PCD Klasik</strong>.</span>
+          <button type="button" class="btn btn-sm" onclick="document.getElementById('onnxFileInput').click()">Muat
+            .onnx</button>
+        </div>
+
+        <div class="studio-stage flex-1 p-4 sm:p-6 flex items-center justify-center min-h-[420px]">
+          <div id="viewOverlay" class="flex flex-col items-center w-full max-w-2xl">
+            <div class="w-full flex justify-between items-center mb-2.5 px-1">
+              <div class="flex items-center gap-2"><span class="pulse-dot"></span><span
+                  class="text-xs font-semibold text-slate-200 uppercase">Overlay Deteksi Botol Plastik</span></div>
+              <span id="overlayCountBadge" class="pill-badge pill-emerald font-mono-num">0 BOTOL</span>
+            </div>
+            <div
+              class="w-full rounded-xl overflow-hidden border border-slate-700/70 bg-black/60 shadow-2xl flex justify-center">
+              <canvas id="canvasOverlay" class="max-w-full h-auto block"></canvas>
+            </div>
+          </div>
+
+          <div id="viewSideBySide" class="hidden grid-cols-1 md:grid-cols-2 gap-5 w-full max-w-4xl">
+            <div class="flex flex-col items-center">
+              <div class="w-full flex justify-between mb-2 text-xs font-semibold text-slate-300"><span>INPUT
+                  ASLI</span><span>RAW</span></div>
+              <div class="w-full rounded-xl overflow-hidden border border-slate-700/70 bg-black/60 flex justify-center">
+                <canvas id="canvasBefore" class="max-w-full h-auto block"></canvas>
+              </div>
+            </div>
+            <div class="flex flex-col items-center">
+              <div class="w-full flex justify-between mb-2 text-xs font-semibold text-emerald-300"><span>HASIL
+                  DETEKSI</span><span>BBOX + KONTUR</span></div>
+              <div
+                class="w-full rounded-xl overflow-hidden border border-emerald-500/40 bg-black/60 flex justify-center">
+                <canvas id="canvasAfterSide" class="max-w-full h-auto block"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div id="viewSplitSlider" class="hidden flex-col items-center w-full max-w-2xl">
+            <div class="w-full flex justify-between items-center mb-2.5 text-xs font-semibold">
+              <span class="text-slate-300">◀ ASLI</span>
+              <span class="pill-badge !bg-slate-800 !text-slate-200 font-mono-num" id="splitPercentLabel">50% /
+                50%</span>
+              <span class="text-emerald-300">DETEKSI ▶</span>
+            </div>
+            <div id="splitContainer"
+              class="relative inline-block rounded-xl overflow-hidden border border-slate-700/70 bg-black shadow-2xl touch-none">
+              <canvas id="canvasSplit" class="max-w-full h-auto block"></canvas>
+              <div id="splitDivider" class="split-divider" style="left: 50%;">
+                <div class="split-handle">↔</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: LAYER MASK -->
+      <div id="tab-mask" class="hidden card p-4 sm:p-5 flex-1 flex flex-col gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
+          <div>
+            <h2 class="text-sm font-bold">Visualisasi Tahapan Segmentasi PCD</h2>
+            <p class="text-xs text-[var(--text-muted)]">Inspeksi mask biner dari thresholding HSV hingga ekstraksi
+              kontur 8-Connected BFS.</p>
+          </div>
+          <div class="flex gap-2 text-xs"><span class="pill-badge pill-emerald">● Valid</span><span class="pill-badge">┅
+              Ditolak</span></div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 flex-1 items-start">
+          <div class="card-subtle p-3.5 flex flex-col gap-2.5">
+            <div class="flex items-center gap-2"><span class="stage-num">01</span>
+              <h3 class="text-xs font-bold">Mask Warna (Mentah)</h3>
+            </div>
+            <div class="studio-stage p-2 flex justify-center"><canvas id="canvasMaskRaw"
+                class="max-w-full h-auto rounded-lg block"></canvas></div>
+            <p class="text-xs text-[var(--text-muted)]">Hasil thresholding HSV setelah supresi rumput &amp; paving.</p>
+          </div>
+          <div class="card-subtle p-3.5 flex flex-col gap-2.5">
+            <div class="flex items-center gap-2"><span class="stage-num">02</span>
+              <h3 class="text-xs font-bold">Mask Pasca-Morfologi</h3>
+            </div>
+            <div class="studio-stage p-2 flex justify-center"><canvas id="canvasMaskMorph"
+                class="max-w-full h-auto rounded-lg block"></canvas></div>
+            <p class="text-xs text-[var(--text-muted)]">Opening (hapus noise) &amp; Closing (sambung badan botol).</p>
+          </div>
+          <div class="card-subtle p-3.5 flex flex-col gap-2.5">
+            <div class="flex items-center gap-2"><span class="stage-num">03</span>
+              <h3 class="text-xs font-bold">Peta Kontur &amp; RoI</h3>
+            </div>
+            <div class="studio-stage p-2 flex justify-center"><canvas id="canvasMaskContour"
+                class="max-w-full h-auto rounded-lg block"></canvas></div>
+            <p class="text-xs text-[var(--text-muted)]">Hijau = botol valid; merah putus-putus = noise ditolak.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: STATISTIK -->
+      <div id="tab-stats" class="hidden card p-4 sm:p-5 flex-1 flex flex-col gap-4">
+        <div class="card-subtle p-3.5 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <div><span class="text-[11px] uppercase text-[var(--text-muted)] block">Resolusi Preview</span><strong
+              id="statResolution" class="font-mono-num text-sm">480 × 320 px</strong></div>
+          <div><span class="text-[11px] uppercase text-[var(--text-muted)] block">Mode Engine</span><strong
+              id="statEngine" class="text-sm">PCD Klasik</strong></div>
+          <div><span class="text-[11px] uppercase text-[var(--text-muted)] block">Eksekusi &amp; FPS</span><strong
+              id="statExecFps" class="font-mono-num text-sm text-[var(--accent)]">0.0 ms</strong></div>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="card-subtle p-3.5"><span class="text-xs font-semibold text-[var(--text-secondary)]">Botol
+              Terdeteksi</span>
+            <div id="kpiCount" class="font-mono-num text-2xl font-bold text-[var(--accent)] my-1">0</div><span
+              class="text-[11px] text-[var(--text-muted)]">Objek valid</span>
+          </div>
+          <div class="card-subtle p-3.5"><span class="text-xs font-semibold text-[var(--text-secondary)]">Cakupan
+              Area</span>
+            <div id="kpiCoverage" class="font-mono-num text-2xl font-bold my-1">0.00%</div><span id="kpiAreaPx"
+              class="text-[11px] font-mono-num text-[var(--text-muted)]">0 px²</span>
+          </div>
+          <div class="card-subtle p-3.5"><span class="text-xs font-semibold text-[var(--text-secondary)]">Reduksi
+              Noise</span>
+            <div id="kpiNoiseRed" class="font-mono-num text-2xl font-bold text-emerald-500 my-1">0.0%</div><span
+              class="text-[11px] text-[var(--text-muted)]">Piksel dibersihkan</span>
+          </div>
+          <div class="card-subtle p-3.5"><span id="kpiAvgTitle"
+              class="text-xs font-semibold text-[var(--text-secondary)]">Rata-Rata Luas</span>
+            <div id="kpiAvgVal" class="font-mono-num text-2xl font-bold my-1">0 px²</div><span id="kpiAvgSub"
+              class="text-[11px] text-[var(--text-muted)]">Per kontur botol</span>
+          </div>
+        </div>
+
+        <div class="rounded-xl border border-[var(--border-subtle)] overflow-hidden">
+          <div class="overflow-auto custom-scroll max-h-[175px]">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Label</th>
+                  <th>Metode</th>
+                  <th>BBox (x, y, w, h)</th>
+                  <th>Luas (px²)</th>
+                  <th>Rasio</th>
+                  <th>Skor</th>
+                </tr>
+              </thead>
+              <tbody id="detectionTableBody">
+                <tr>
+                  <td colspan="7" class="text-center text-[var(--text-muted)] py-5">Belum ada objek terdeteksi.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card-subtle p-3.5 flex flex-col gap-2">
+          <span class="font-bold text-xs">Histogram Luminansi (Y) — Asli vs CLAHE + Gaussian</span>
+          <div class="rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-2">
+            <canvas id="canvasHistogram" width="512" height="92" class="w-full h-[92px] block"></canvas>
+          </div>
+        </div>
+
+        <div class="rounded-xl border border-[var(--border-subtle)] overflow-hidden">
+          <div
+            class="px-3.5 py-2.5 bg-[var(--bg-subtle)] border-b border-[var(--border-subtle)] flex justify-between items-center">
+            <span class="font-bold text-xs">Benchmark YOLOv11n — Dataset Botol Plastik ITERA</span><span
+              class="pill-badge font-mono-num">perbandingan_model.csv</span>
+          </div>
+          <div class="overflow-auto custom-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th>Precision</th>
+                  <th>Recall</th>
+                  <th>mAP@50</th>
+                  <th>mAP@50–95</th>
+                  <th>Mean IoU</th>
+                </tr>
+              </thead>
+              <tbody id="benchmarkTableBody">
+                <tr>
+                  <td colspan="6" class="text-center text-[var(--text-muted)] py-3">Memuat...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: ABLASI -->
+      <div id="tab-compare" class="hidden card p-4 sm:p-5 flex-1 flex flex-col gap-4">
+        <div class="flex flex-wrap justify-between items-center gap-3 pb-3 border-b border-[var(--border-subtle)]">
+          <div>
+            <h2 class="text-sm font-bold">Studi Ablasi Pipeline PCD (Grid 2×3)</h2>
+            <p class="text-xs text-[var(--text-muted)]">Evaluasi kontribusi tiap tahap terhadap deteksi &amp; waktu
+              komputasi.</p>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" onclick="runAblationStudyNow()">▶ Jalankan Studi
+            Ablasi</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+          <div class="card-subtle p-3 flex flex-col gap-2">
+            <div class="flex justify-between"><span class="text-xs font-bold">1. Input Original</span><span
+                class="pill-badge font-mono-num" id="abTime1">0.0 ms</span></div>
+            <div class="studio-stage p-1.5 flex justify-center"><canvas id="abCanvas1"
+                class="max-w-full h-auto rounded-md block"></canvas></div>
+            <div id="abCount1" class="font-mono-num text-[11px] text-center text-[var(--text-muted)]">Input Asli</div>
+          </div>
+          <div class="card-highlight p-3 flex flex-col gap-2">
+            <div class="flex justify-between"><span class="text-xs font-bold text-[var(--accent)]">2. Pipeline Penuh
+                ★</span><span class="pill-badge pill-emerald font-mono-num" id="abTime2">0.0 ms</span></div>
+            <div class="studio-stage p-1.5 flex justify-center"><canvas id="abCanvas2"
+                class="max-w-full h-auto rounded-md block"></canvas></div>
+            <div id="abCount2" class="font-mono-num text-[11px] text-center font-bold text-[var(--accent)]">Objek: 0
+            </div>
+          </div>
+          <div class="card-subtle p-3 flex flex-col gap-2">
+            <div class="flex justify-between"><span class="text-xs font-bold">3. Tanpa CLAHE + Gaussian</span><span
+                class="pill-badge font-mono-num" id="abTime3">0.0 ms</span></div>
+            <div class="studio-stage p-1.5 flex justify-center"><canvas id="abCanvas3"
+                class="max-w-full h-auto rounded-md block"></canvas></div>
+            <div id="abCount3" class="font-mono-num text-[11px] text-center text-[var(--text-muted)]">Objek: 0</div>
+          </div>
+          <div class="card-subtle p-3 flex flex-col gap-2">
+            <div class="flex justify-between"><span class="text-xs font-bold">4. Tanpa Morfologi (Raw)</span><span
+                class="pill-badge font-mono-num" id="abTime4">0.0 ms</span></div>
+            <div class="studio-stage p-1.5 flex justify-center"><canvas id="abCanvas4"
+                class="max-w-full h-auto rounded-md block"></canvas></div>
+            <div id="abCount4" class="font-mono-num text-[11px] text-center text-[var(--text-muted)]">Objek: 0</div>
+          </div>
+          <div class="card-subtle p-3 flex flex-col gap-2">
+            <div class="flex justify-between"><span class="text-xs font-bold">5. Tanpa Filter Kontur</span><span
+                class="pill-badge font-mono-num" id="abTime5">0.0 ms</span></div>
+            <div class="studio-stage p-1.5 flex justify-center"><canvas id="abCanvas5"
+                class="max-w-full h-auto rounded-md block"></canvas></div>
+            <div id="abCount5" class="font-mono-num text-[11px] text-center text-[var(--text-muted)]">Objek: 0</div>
+          </div>
+          <div class="card-subtle p-3 flex flex-col gap-2">
+            <div class="flex justify-between"><span class="text-xs font-bold">6. Deteksi Tepi Sobel Global</span><span
+                class="pill-badge font-mono-num" id="abTime6">0.0 ms</span></div>
+            <div class="studio-stage p-1.5 flex justify-center"><canvas id="abCanvas6"
+                class="max-w-full h-auto rounded-md block"></canvas></div>
+            <div id="abCount6" class="font-mono-num text-[11px] text-center text-[var(--text-muted)]">Peta Tepi Sobel
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- SLIM STATUS FOOTER -->
+  <footer class="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+    <div
+      class="max-w-[1440px] mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[var(--text-muted)]">
+      <div class="flex items-center gap-2 min-w-0"><span class="pulse-dot shrink-0"></span><span id="statusBarText"
+          class="truncate">Siap.</span></div>
+      <div class="flex items-center gap-3 font-mono-num shrink-0"><span id="statusBarEngine">Mode: PCD
+          Klasik</span><span class="opacity-40">|</span><span id="statusBarDim">480×320 px</span></div>
+    </div>
+  </footer>
+
+  <!-- GLASS MODAL -->
+  <div id="retroModal" class="hidden fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4"
+    onclick="if(event.target === this) closeSystemMessage()">
+    <div class="card w-full max-w-md overflow-hidden shadow-2xl">
+      <div class="px-5 py-3.5 border-b border-[var(--border-subtle)] flex items-center justify-between">
+        <h3 id="modalTitle" class="text-sm font-bold">Informasi Sistem</h3>
+        <button type="button" class="btn btn-icon btn-ghost !w-7 !h-7" onclick="closeSystemMessage()">✕</button>
+      </div>
+      <div class="p-5">
+        <p id="modalBody" class="whitespace-pre-line text-xs leading-relaxed text-[var(--text-secondary)]"></p>
+      </div>
+      <div class="px-5 py-3 bg-[var(--bg-subtle)] border-t border-[var(--border-subtle)] flex justify-end">
+        <button type="button" class="btn btn-primary btn-sm px-5" onclick="closeSystemMessage()">Mengerti</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/data/samples.js"></script>
+  <script src="js/data/benchmark-data.js"></script>
+  <script src="js/core/state.js"></script>
+  <script src="js/core/media.js"></script>
+  <script src="js/core/engine.js"></script>
+  <script src="js/algorithms/dip.js"></script>
+  <script src="js/algorithms/yolo-onnx.js"></script>
+  <script src="js/ui/pipeline.js"></script>
+</body>
+
+</html>
